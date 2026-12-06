@@ -414,14 +414,14 @@
         (() => {
             const CONFIG = {
                 pixelScale: 3,        // Size multiplier for the pixel MX-5
-                thrust: 620,          // Constant rear-wheel drive push
-                turnSpeed: 5.5,       // Snappy transitions
-                forwardGrip: 0.982,   // Rolling momentum
-                lateralGrip: 0.932,   // Loose rear grip for continuous sideways slide
-                manjiAngle: 0.62,     // Continuous left-right drift sway (radians)
+                thrust: 560,          // Constant rear-wheel drive push
+                turnSpeed: 6.2,       // Responsive steering to carve cleanly around corners
+                forwardGrip: 0.980,   // Controlled speed so drift arcs fit the screen
+                lateralGrip: 0.928,   // Loose rear grip in open space for big drift angles
+                manjiAngle: 0.58,     // Continuous left-right drift sway in open space
                 maxSkidMarks: 560,    // Longer twin rubber mark trail
                 maxSmoke: 480,        // Max lingering smoke puffs
-                smokeDecay: 0.30      // Lower = smoke hangs in the air much longer (~3.3s)
+                smokeDecay: 0.30      // Smoke lingers ~3.3s behind the car
             };
 
             const canvas = document.getElementById('drift-canvas');
@@ -460,6 +460,8 @@
 
             const spriteW = SPRITE_MAP[0].length * CONFIG.pixelScale;
             const spriteH = SPRITE_MAP.length * CONFIG.pixelScale;
+            const carRadius = Math.ceil(Math.hypot(spriteW, spriteH) * 0.5) + 6; // Full bumper-to-bumper clearance
+
             const spriteCanvas = document.createElement('canvas');
             spriteCanvas.width = spriteW;
             spriteCanvas.height = spriteH;
@@ -490,17 +492,32 @@
 
             function getObstacleBoxes() {
                 const boxes = [];
-                [heroBox, pipelineBox].forEach(el => {
-                    if (!el) return;
-                    const r = el.getBoundingClientRect();
-                    if (r.width === 0 || r.height === 0) return;
-                    const sideSpace = Math.max(0, (canvas.width - r.width) * 0.5);
-                    const pad = Math.min(34, Math.max(12, sideSpace * 0.45));
+                const hRect = heroBox ? heroBox.getBoundingClientRect() : null;
+                const pRect = pipelineBox ? pipelineBox.getBoundingClientRect() : null;
+                if (!hRect || hRect.width === 0) return boxes;
+
+                const sideSpace = Math.min(hRect.left, canvas.width - hRect.right);
+
+                // If side gutters are narrower than ~2.5x car length, bridge the central cards
+                // so the MX-5 never jams itself into a narrow side crack
+                if (sideSpace < 130 && pRect && pRect.width > 0) {
                     boxes.push({
-                        left: r.left - pad,
-                        right: r.right + pad,
-                        top: r.top - pad,
-                        bottom: r.bottom + pad
+                        left: -60,
+                        right: canvas.width + 60,
+                        top: hRect.top - carRadius,
+                        bottom: pRect.bottom + carRadius
+                    });
+                    return boxes;
+                }
+
+                // Wide desktop: pad each card by full carRadius so nose & tail never touch borders
+                [hRect, pRect].forEach(r => {
+                    if (!r || r.width === 0 || r.height === 0) return;
+                    boxes.push({
+                        left: r.left - carRadius,
+                        right: r.right + carRadius,
+                        top: r.top - carRadius,
+                        bottom: r.bottom + carRadius
                     });
                 });
                 return boxes;
@@ -510,15 +527,48 @@
                 return boxes.some(b => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom);
             }
 
+            function getBoxAvoidance(px, py, boxes) {
+                let pushX = 0;
+                let pushY = 0;
+                let minDist = Infinity;
+
+                boxes.forEach(b => {
+                    const cx = Math.max(b.left, Math.min(px, b.right));
+                    const cy = Math.max(b.top, Math.min(py, b.bottom));
+                    const ox = px - cx;
+                    const oy = py - cy;
+                    const dist = Math.hypot(ox, oy);
+                    if (dist < minDist) minDist = dist;
+
+                    const detectRange = 135;
+                    if (dist < detectRange) {
+                        const nx = dist > 0.001 ? ox / dist : 0;
+                        const ny = dist > 0.001 ? oy / dist : -1;
+                        // Tangent aligned with car's current momentum to flow cleanly around corners
+                        const t1x = -ny, t1y = nx;
+                        const t2x = ny, t2y = -nx;
+                        const useT1 = (car.vx * t1x + car.vy * t1y) >= (car.vx * t2x + car.vy * t2y);
+                        const tx = useT1 ? t1x : t2x;
+                        const ty = useT1 ? t1y : t2y;
+
+                        const strength = Math.pow(1 - dist / detectRange, 1.2) * 3.6;
+                        pushX += (nx * 1.45 + tx * 0.95) * strength;
+                        pushY += (ny * 1.45 + ty * 0.95) * strength;
+                    }
+                });
+
+                return { pushX, pushY, minDist };
+            }
+
             const car = {
-                x: Math.max(50, window.innerWidth * 0.1),
-                y: Math.max(50, window.innerHeight * 0.1),
-                vx: 210,
-                vy: 60,
-                angle: 0.3,
+                x: Math.max(55, window.innerWidth * 0.12),
+                y: Math.max(55, window.innerHeight * 0.08),
+                vx: 200,
+                vy: 30,
+                angle: 0.15,
                 angularVel: 0,
-                targetX: window.innerWidth * 0.9,
-                targetY: window.innerHeight * 0.12,
+                targetX: window.innerWidth * 0.88,
+                targetY: window.innerHeight * 0.08,
                 retargetTimer: 1.8,
                 prevSign: 1,
                 flameTimer: 0
@@ -528,12 +578,12 @@
             const smoke = [];
 
             function pickNewTarget(boxes) {
-                const margin = 48;
-                const w = Math.max(160, canvas.width - margin * 2);
-                const h = Math.max(160, canvas.height - margin * 2);
+                const margin = carRadius + 14;
+                const w = Math.max(120, canvas.width - margin * 2);
+                const h = Math.max(120, canvas.height - margin * 2);
 
                 const candidates = [];
-                for (let i = 0; i < 32; i++) {
+                for (let i = 0; i < 40; i++) {
                     const nx = margin + Math.random() * w;
                     const ny = margin + Math.random() * h;
                     if (!isInsideAnyBox(nx, ny, boxes)) {
@@ -542,7 +592,7 @@
                 }
 
                 if (candidates.length > 0) {
-                    const far = candidates.filter(c => c.d > Math.min(w, h) * 0.28);
+                    const far = candidates.filter(c => c.d > Math.min(w, h) * 0.25);
                     const pool = far.length > 0 ? far : candidates;
                     const chosen = pool[Math.floor(Math.random() * pool.length)];
                     car.targetX = chosen.x;
@@ -551,7 +601,7 @@
                     car.targetX = margin + Math.random() * w;
                     car.targetY = car.y > canvas.height * 0.5 ? margin : canvas.height - margin;
                 }
-                car.retargetTimer = 1.5 + Math.random() * 1.4;
+                car.retargetTimer = 1.6 + Math.random() * 1.4;
             }
 
             function normalizeAngle(a) {
@@ -571,7 +621,7 @@
                 car.retargetTimer -= dt;
                 const dx = car.targetX - car.x;
                 const dy = car.targetY - car.y;
-                if (Math.hypot(dx, dy) < 130 || car.retargetTimer <= 0 || isInsideAnyBox(car.targetX, car.targetY, boxes)) {
+                if (Math.hypot(dx, dy) < 120 || car.retargetTimer <= 0 || isInsideAnyBox(car.targetX, car.targetY, boxes)) {
                     pickNewTarget(boxes);
                 }
 
@@ -582,32 +632,35 @@
                 steerX /= targetDist;
                 steerY /= targetDist;
 
-                // Box edge avoidance & perimeter cornering
-                const avoidRange = 80;
-                boxes.forEach(b => {
-                    const cx = Math.max(b.left, Math.min(car.x, b.right));
-                    const cy = Math.max(b.top, Math.min(car.y, b.bottom));
-                    const ox = car.x - cx;
-                    const oy = car.y - cy;
-                    const dist = Math.hypot(ox, oy);
+                // Evaluate current position AND 0.38s predicted trajectory against card borders
+                const lookAhead = 0.38;
+                const predX = car.x + car.vx * lookAhead;
+                const predY = car.y + car.vy * lookAhead;
 
-                    if (dist > 0 && dist < avoidRange) {
-                        const nx = ox / dist;
-                        const ny = oy / dist;
-                        const t1x = -ny, t1y = nx;
-                        const t2x = ny, t2y = -nx;
-                        const useT1 = (car.vx * t1x + car.vy * t1y) >= (car.vx * t2x + car.vy * t2y);
-                        const tx = useT1 ? t1x : t2x;
-                        const ty = useT1 ? t1y : t2y;
+                const curAvoid = getBoxAvoidance(car.x, car.y, boxes);
+                const predAvoid = getBoxAvoidance(predX, predY, boxes);
 
-                        const weight = Math.pow(1 - dist / avoidRange, 1.35) * 2.8;
-                        steerX += (nx * 1.15 + tx * 1.0) * weight;
-                        steerY += (ny * 1.15 + ty * 1.0) * weight;
-                    }
-                });
+                steerX += curAvoid.pushX * 1.2 + predAvoid.pushX * 1.5;
+                steerY += curAvoid.pushY * 1.2 + predAvoid.pushY * 1.5;
 
-                // Continuous manji oscillation so the car links drifts constantly even on straights
-                const manjiSway = Math.sin(now * 0.0034) * CONFIG.manjiAngle;
+                // Screen edge predictive avoidance
+                const edgeBuffer = 115;
+                const edgeDist = Math.min(
+                    car.x,
+                    canvas.width - car.x,
+                    car.y,
+                    canvas.height - car.y
+                );
+                if (predX < edgeBuffer) steerX += ((edgeBuffer - predX) / edgeBuffer) * 2.5;
+                if (predX > canvas.width - edgeBuffer) steerX -= ((predX - (canvas.width - edgeBuffer)) / edgeBuffer) * 2.5;
+                if (predY < edgeBuffer) steerY += ((edgeBuffer - predY) / edgeBuffer) * 2.5;
+                if (predY > canvas.height - edgeBuffer) steerY -= ((predY - (canvas.height - edgeBuffer)) / edgeBuffer) * 2.5;
+
+                // Dampen manji sway near cards or edges so it never flicks into a border
+                const closestObstacle = Math.min(curAvoid.minDist, predAvoid.minDist, edgeDist);
+                const openSpaceFactor = Math.max(0, Math.min(1, (closestObstacle - 35) / 100));
+                const manjiSway = Math.sin(now * 0.0033) * CONFIG.manjiAngle * openSpaceFactor;
+
                 const desiredAngle = normalizeAngle(Math.atan2(steerY, steerX) + manjiSway);
                 const angleDiff = normalizeAngle(desiredAngle - car.angle);
                 const sign = angleDiff >= 0 ? 1 : -1;
@@ -617,7 +670,7 @@
                 }
                 car.prevSign = sign;
 
-                car.angularVel += (angleDiff * CONFIG.turnSpeed - car.angularVel) * Math.min(1, dt * 7.5);
+                car.angularVel += (angleDiff * CONFIG.turnSpeed - car.angularVel) * Math.min(1, dt * 8.5);
                 car.angle = normalizeAngle(car.angle + car.angularVel * dt);
 
                 const cos = Math.cos(car.angle);
@@ -628,8 +681,12 @@
                 let forward = car.vx * cos + car.vy * sin;
                 let lateral = -car.vx * sin + car.vy * cos;
 
+                // Extra front-end bite near card borders so it carves around instead of sliding wide
+                const gripBoost = closestObstacle < 75 ? (1 - closestObstacle / 75) * 0.065 : 0;
+                const activeLateralGrip = Math.max(0.84, CONFIG.lateralGrip - gripBoost);
+
                 forward *= Math.pow(CONFIG.forwardGrip, dt * 60);
-                lateral *= Math.pow(CONFIG.lateralGrip, dt * 60);
+                lateral *= Math.pow(activeLateralGrip, dt * 60);
 
                 car.vx = forward * cos - lateral * sin;
                 car.vy = forward * sin + lateral * cos;
@@ -637,7 +694,7 @@
                 car.x += car.vx * dt;
                 car.y += car.vy * dt;
 
-                // Hard barrier wall-tap slide around text boxes
+                // Smooth zero-bounce safety cushion around cards
                 boxes.forEach(b => {
                     if (car.x > b.left && car.x < b.right && car.y > b.top && car.y < b.bottom) {
                         const dLeft = car.x - b.left;
@@ -648,138 +705,4 @@
 
                         let nx = 0, ny = 0;
                         if (minD === dLeft) { car.x = b.left; nx = -1; }
-                        else if (minD === dRight) { car.x = b.right; nx = 1; }
-                        else if (minD === dTop) { car.y = b.top; ny = -1; }
-                        else { car.y = b.bottom; ny = 1; }
-
-                        const vn = car.vx * nx + car.vy * ny;
-                        if (vn < 0) {
-                            car.vx -= vn * nx * 1.15;
-                            car.vy -= vn * ny * 1.15;
-                        }
-                    }
-                });
-
-                // Screen edge containment
-                const margin = 36;
-                if (car.x < margin) { car.x = margin; car.vx = Math.abs(car.vx) * 0.78; pickNewTarget(boxes); }
-                if (car.x > canvas.width - margin) { car.x = canvas.width - margin; car.vx = -Math.abs(car.vx) * 0.78; pickNewTarget(boxes); }
-                if (car.y < margin) { car.y = margin; car.vy = Math.abs(car.vy) * 0.78; pickNewTarget(boxes); }
-                if (car.y > canvas.height - margin) { car.y = canvas.height - margin; car.vy = -Math.abs(car.vy) * 0.78; pickNewTarget(boxes); }
-
-                const rearOffset = -spriteW * 0.32;
-                const trackHalf = spriteH * 0.36;
-                const leftRearX = car.x + cos * rearOffset - sin * trackHalf;
-                const leftRearY = car.y + sin * rearOffset + cos * trackHalf;
-                const rightRearX = car.x + cos * rearOffset + sin * trackHalf;
-                const rightRearY = car.y + sin * rearOffset - cos * trackHalf;
-
-                const slipIntensity = Math.abs(lateral);
-
-                // Continuous twin rubber marks
-                if (slipIntensity > 18) {
-                    skidMarks.push(
-                        { x: leftRearX, y: leftRearY, life: 1.0 },
-                        { x: rightRearX, y: rightRearY, life: 1.0 }
-                    );
-                    while (skidMarks.length > CONFIG.maxSkidMarks) {
-                        skidMarks.shift();
-                    }
-                }
-
-                // Continuous, dense billowing tyre smoke trail from both rear wheels
-                const puffsPerFrame = slipIntensity > 55 ? 2 : 1;
-                const smokeAlpha = Math.min(0.56, 0.32 + (slipIntensity / 140) * 0.24);
-                for (let pIdx = 0; pIdx < puffsPerFrame; pIdx++) {
-                    if (smoke.length >= CONFIG.maxSmoke) smoke.shift();
-                    const useLeft = pIdx === 0 ? (Math.random() < 0.5) : true;
-                    const wx = useLeft ? leftRearX : rightRearX;
-                    const wy = useLeft ? leftRearY : rightRearY;
-                    smoke.push({
-                        x: wx + (Math.random() - 0.5) * 4,
-                        y: wy + (Math.random() - 0.5) * 4,
-                        vx: (Math.random() - 0.5) * 14 - car.vx * 0.04,
-                        vy: (Math.random() - 0.5) * 14 - car.vy * 0.04,
-                        size: CONFIG.pixelScale * (2 + Math.floor(Math.random() * 2)),
-                        alpha: smokeAlpha,
-                        life: 1.0
-                    });
-                }
-
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-                // 1. Long-lasting twin rubber tracks
-                for (let i = skidMarks.length - 1; i >= 0; i--) {
-                    const m = skidMarks[i];
-                    m.life -= dt * 0.14;
-                    if (m.life <= 0) {
-                        skidMarks.splice(i, 1);
-                        continue;
-                    }
-                    ctx.fillStyle = `rgba(95, 100, 110, ${m.life * 0.42})`;
-                    ctx.fillRect(
-                        Math.round(m.x - CONFIG.pixelScale * 0.5),
-                        Math.round(m.y - CONFIG.pixelScale * 0.5),
-                        CONFIG.pixelScale,
-                        CONFIG.pixelScale
-                    );
-                }
-
-                // 2. Long lingering pixel tyre smoke trail
-                for (let i = smoke.length - 1; i >= 0; i--) {
-                    const p = smoke[i];
-                    p.x += p.vx * dt;
-                    p.y += p.vy * dt;
-                    p.vx *= 0.96;
-                    p.vy *= 0.96;
-                    p.size += dt * 11;
-                    p.life -= dt * CONFIG.smokeDecay;
-                    if (p.life <= 0) {
-                        smoke.splice(i, 1);
-                        continue;
-                    }
-                    const s = Math.round(p.size / CONFIG.pixelScale) * CONFIG.pixelScale;
-                    const px = Math.round((p.x - s * 0.5) / CONFIG.pixelScale) * CONFIG.pixelScale;
-                    const py = Math.round((p.y - s * 0.5) / CONFIG.pixelScale) * CONFIG.pixelScale;
-                    ctx.fillStyle = `rgba(235, 240, 248, ${p.life * p.alpha})`;
-                    ctx.fillRect(px, py, s, s);
-                }
-
-                // 3. Headlight beam + Pixel MX-5 NB
-                ctx.save();
-                ctx.translate(Math.round(car.x), Math.round(car.y));
-                ctx.rotate(car.angle);
-                ctx.imageSmoothingEnabled = false;
-
-                const beamGrad = ctx.createLinearGradient(spriteW * 0.45, 0, spriteW * 1.6, 0);
-                beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.28)');
-                beamGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
-                ctx.fillStyle = beamGrad;
-                ctx.beginPath();
-                ctx.moveTo(spriteW * 0.45, -spriteH * 0.28);
-                ctx.lineTo(spriteW * 1.6, -spriteH * 0.8);
-                ctx.lineTo(spriteW * 1.6, spriteH * 0.8);
-                ctx.lineTo(spriteW * 0.45, spriteH * 0.28);
-                ctx.closePath();
-                ctx.fill();
-
-                if (car.flameTimer > 0) {
-                    car.flameTimer -= dt;
-                    ctx.fillStyle = '#ff9e00';
-                    ctx.fillRect(-spriteW * 0.5 - CONFIG.pixelScale * 2, spriteH * 0.18, CONFIG.pixelScale * 2, CONFIG.pixelScale);
-                    ctx.fillStyle = '#ff3e3e';
-                    ctx.fillRect(-spriteW * 0.5 - CONFIG.pixelScale * 3, spriteH * 0.18, CONFIG.pixelScale, CONFIG.pixelScale);
-                }
-
-                ctx.drawImage(spriteCanvas, -spriteW / 2, -spriteH / 2);
-                ctx.restore();
-
-                requestAnimationFrame(step);
-            }
-
-            requestAnimationFrame(step);
-        })();
-    </script>
-
-</body>
-</html>
+                        else if (minD === dRight) { car.x = b.right;
