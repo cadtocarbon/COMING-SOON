@@ -60,19 +60,18 @@
                 radial-gradient(circle at center, rgba(10, 10, 10, 0.35) 0%, rgba(8, 8, 8, 0.9) 100%);
         }
 
-        /* Pixel MX-5 Drift Layer */
+        /* Pixel MX-5 Drift Layer (Sits above cards, clicks pass straight through) */
         #drift-canvas {
             position: fixed;
             inset: 0;
             width: 100%;
             height: 100%;
             pointer-events: none;
-            z-index: 1;
+            z-index: 10;
             image-rendering: pixelated;
             image-rendering: crisp-edges;
         }
 
-        /* Keep Foreground Content Above the Drift Canvas */
         .logo,
         .container,
         .pipeline,
@@ -415,12 +414,12 @@
         (() => {
             const CONFIG = {
                 pixelScale: 3,        // Size multiplier for the pixel MX-5
-                thrust: 540,          // Forward acceleration
-                turnSpeed: 4.4,       // Steering agility
+                thrust: 560,          // Forward acceleration
+                turnSpeed: 4.6,       // Steering agility
                 forwardGrip: 0.985,   // Rolling speed retention
-                lateralGrip: 0.935,   // Lower = bigger sideways drift angles
-                maxSkidMarks: 260,    // Trail length of twin rubber marks
-                smokeRate: 0.75       // 0 to 1 probability per frame while drifting
+                lateralGrip: 0.925,   // Lower = deeper sideways drift angles
+                maxSkidMarks: 280,    // Trail length of twin rubber marks
+                smokeRate: 0.85       // Tyre smoke density while sideways
             };
 
             const canvas = document.getElementById('drift-canvas');
@@ -447,15 +446,14 @@
             const PALETTE = {
                 R: '#e62229', // Classic Red
                 D: '#8f1116', // Panel line / bumper shadow
-                H: '#ff5c5c', // Hood highlight
+                H: '#ff6b6b', // Hood highlight
                 B: '#16161a', // Black hardtop
-                G: '#334155', // Tinted glass
+                G: '#38bdf8', // Tinted glass highlight
                 T: '#0d0d0f', // Tyres
                 L: '#fef08a', // Headlights
                 K: '#ff1e1e'  // Taillights
             };
 
-            // Pre-render crisp pixel sprite onto an offscreen canvas
             const spriteW = SPRITE_MAP[0].length * CONFIG.pixelScale;
             const spriteH = SPRITE_MAP.length * CONFIG.pixelScale;
             const spriteCanvas = document.createElement('canvas');
@@ -487,15 +485,15 @@
             resize();
 
             const car = {
-                x: Math.max(100, window.innerWidth * 0.15),
-                y: Math.max(100, window.innerHeight * 0.2),
-                vx: 180,
-                vy: 60,
-                angle: 0.3,
+                x: Math.max(100, window.innerWidth * 0.14),
+                y: Math.max(100, window.innerHeight * 0.18),
+                vx: 200,
+                vy: 70,
+                angle: 0.35,
                 angularVel: 0,
-                targetX: window.innerWidth * 0.8,
-                targetY: window.innerHeight * 0.75,
-                retargetTimer: 3,
+                targetX: window.innerWidth * 0.82,
+                targetY: window.innerHeight * 0.78,
+                retargetTimer: 2.8,
                 prevSign: 1,
                 flameTimer: 0
             };
@@ -504,11 +502,10 @@
             const smoke = [];
 
             function pickNewTarget() {
-                const pad = 90;
-                const w = Math.max(300, canvas.width - pad * 2);
-                const h = Math.max(300, canvas.height - pad * 2);
+                const pad = 85;
+                const w = Math.max(260, canvas.width - pad * 2);
+                const h = Math.max(260, canvas.height - pad * 2);
                 let nx, ny;
-                // Pick a point far enough away to initiate a proper drift
                 for (let i = 0; i < 6; i++) {
                     nx = pad + Math.random() * w;
                     ny = pad + Math.random() * h;
@@ -516,7 +513,7 @@
                 }
                 car.targetX = nx;
                 car.targetY = ny;
-                car.retargetTimer = 2.6 + Math.random() * 2.2;
+                car.retargetTimer = 2.4 + Math.random() * 2.0;
             }
 
             function normalizeAngle(a) {
@@ -531,7 +528,6 @@
                 const dt = Math.min(0.05, (now - lastTime) / 1000);
                 lastTime = now;
 
-                // Waypoint logic
                 car.retargetTimer -= dt;
                 const dx = car.targetX - car.x;
                 const dy = car.targetY - car.y;
@@ -539,26 +535,23 @@
                     pickNewTarget();
                 }
 
-                // Steering & transition detection
                 const desiredAngle = Math.atan2(dy, dx);
                 const angleDiff = normalizeAngle(desiredAngle - car.angle);
                 const sign = angleDiff >= 0 ? 1 : -1;
 
-                if (sign !== car.prevSign && Math.abs(angleDiff) > 0.6) {
-                    car.flameTimer = 0.14; // Turbo exhaust pop on drift transition
+                if (sign !== car.prevSign && Math.abs(angleDiff) > 0.55) {
+                    car.flameTimer = 0.16;
                 }
                 car.prevSign = sign;
 
                 car.angularVel += (angleDiff * CONFIG.turnSpeed - car.angularVel) * Math.min(1, dt * 6.5);
                 car.angle = normalizeAngle(car.angle + car.angularVel * dt);
 
-                // Apply rear-wheel drive thrust along car's heading
                 const cos = Math.cos(car.angle);
                 const sin = Math.sin(car.angle);
                 car.vx += cos * CONFIG.thrust * dt;
                 car.vy += sin * CONFIG.thrust * dt;
 
-                // Decompose velocity into forward & sideways components for drift slip
                 let forward = car.vx * cos + car.vy * sin;
                 let lateral = -car.vx * sin + car.vy * cos;
 
@@ -571,14 +564,12 @@
                 car.x += car.vx * dt;
                 car.y += car.vy * dt;
 
-                // Soft screen boundary steering
                 const margin = 45;
                 if (car.x < margin) { car.x = margin; car.vx = Math.abs(car.vx) * 0.7; pickNewTarget(); }
                 if (car.x > canvas.width - margin) { car.x = canvas.width - margin; car.vx = -Math.abs(car.vx) * 0.7; pickNewTarget(); }
                 if (car.y < margin) { car.y = margin; car.vy = Math.abs(car.vy) * 0.7; pickNewTarget(); }
                 if (car.y > canvas.height - margin) { car.y = canvas.height - margin; car.vy = -Math.abs(car.vy) * 0.7; pickNewTarget(); }
 
-                // Rear wheel world positions for tyre marks & smoke
                 const rearOffset = -spriteW * 0.32;
                 const trackHalf = spriteH * 0.36;
                 const leftRearX = car.x + cos * rearOffset - sin * trackHalf;
@@ -588,7 +579,7 @@
 
                 const slipIntensity = Math.abs(lateral);
 
-                if (slipIntensity > 45) {
+                if (slipIntensity > 40) {
                     skidMarks.push(
                         { x: leftRearX, y: leftRearY, life: 1.0 },
                         { x: rightRearX, y: rightRearY, life: 1.0 }
@@ -602,26 +593,25 @@
                         smoke.push({
                             x: side > 0 ? leftRearX : rightRearX,
                             y: side > 0 ? leftRearY : rightRearY,
-                            vx: (Math.random() - 0.5) * 24 - car.vx * 0.08,
-                            vy: (Math.random() - 0.5) * 24 - car.vy * 0.08,
+                            vx: (Math.random() - 0.5) * 26 - car.vx * 0.08,
+                            vy: (Math.random() - 0.5) * 26 - car.vy * 0.08,
                             size: CONFIG.pixelScale * (2 + Math.floor(Math.random() * 2)),
                             life: 1.0
                         });
                     }
                 }
 
-                // Render frame
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-                // 1. Draw fading pixel tyre tracks
+                // 1. High-contrast twin rubber tracks
                 for (let i = skidMarks.length - 1; i >= 0; i--) {
                     const m = skidMarks[i];
-                    m.life -= dt * 0.28;
+                    m.life -= dt * 0.3;
                     if (m.life <= 0) {
                         skidMarks.splice(i, 1);
                         continue;
                     }
-                    ctx.fillStyle = `rgba(5, 5, 7, ${m.life * 0.55})`;
+                    ctx.fillStyle = `rgba(95, 100, 110, ${m.life * 0.42})`;
                     ctx.fillRect(
                         Math.round(m.x - CONFIG.pixelScale * 0.5),
                         Math.round(m.y - CONFIG.pixelScale * 0.5),
@@ -630,42 +620,40 @@
                     );
                 }
 
-                // 2. Draw expanding pixel tyre smoke
+                // 2. Pixel tyre smoke puffs
                 for (let i = smoke.length - 1; i >= 0; i--) {
                     const p = smoke[i];
                     p.x += p.vx * dt;
                     p.y += p.vy * dt;
-                    p.size += dt * 16;
-                    p.life -= dt * 1.15;
+                    p.size += dt * 18;
+                    p.life -= dt * 1.1;
                     if (p.life <= 0) {
                         smoke.splice(i, 1);
                         continue;
                     }
                     const s = Math.round(p.size / CONFIG.pixelScale) * CONFIG.pixelScale;
-                    ctx.fillStyle = `rgba(220, 225, 232, ${p.life * 0.34})`;
+                    ctx.fillStyle = `rgba(235, 240, 248, ${p.life * 0.45})`;
                     ctx.fillRect(Math.round(p.x - s * 0.5), Math.round(p.y - s * 0.5), s, s);
                 }
 
-                // 3. Draw Headlight Glow & Pixel MX-5 NB
+                // 3. Headlight beam + Pixel MX-5 NB
                 ctx.save();
                 ctx.translate(Math.round(car.x), Math.round(car.y));
                 ctx.rotate(car.angle);
                 ctx.imageSmoothingEnabled = false;
 
-                // Subtle headlight cones
-                const beamGrad = ctx.createLinearGradient(spriteW * 0.45, 0, spriteW * 1.5, 0);
-                beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.22)');
+                const beamGrad = ctx.createLinearGradient(spriteW * 0.45, 0, spriteW * 1.6, 0);
+                beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.28)');
                 beamGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
                 ctx.fillStyle = beamGrad;
                 ctx.beginPath();
                 ctx.moveTo(spriteW * 0.45, -spriteH * 0.28);
-                ctx.lineTo(spriteW * 1.5, -spriteH * 0.75);
-                ctx.lineTo(spriteW * 1.5, spriteH * 0.75);
+                ctx.lineTo(spriteW * 1.6, -spriteH * 0.8);
+                ctx.lineTo(spriteW * 1.6, spriteH * 0.8);
                 ctx.lineTo(spriteW * 0.45, spriteH * 0.28);
                 ctx.closePath();
                 ctx.fill();
 
-                // Exhaust backfire pop on drift transitions
                 if (car.flameTimer > 0) {
                     car.flameTimer -= dt;
                     ctx.fillStyle = '#ff9e00';
@@ -674,7 +662,6 @@
                     ctx.fillRect(-spriteW * 0.5 - CONFIG.pixelScale * 3, spriteH * 0.18, CONFIG.pixelScale, CONFIG.pixelScale);
                 }
 
-                // Car sprite
                 ctx.drawImage(spriteCanvas, -spriteW / 2, -spriteH / 2);
                 ctx.restore();
 
