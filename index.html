@@ -13,6 +13,7 @@
 
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            /* Carbon Fiber CSS Pattern */
             background: 
                 linear-gradient(27deg, #151515 5px, transparent 5px) 0 5px,
                 linear-gradient(207deg, #151515 5px, transparent 5px) 10px 0,
@@ -23,6 +24,7 @@
             background-color: #131313;
             background-size: 20px 20px;
             color: #ffffff;
+            
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -33,10 +35,24 @@
             position: relative;
         }
 
+        /* Fullscreen Looping Drift Background Video */
+        .bg-video {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: -2;
+            opacity: 0.35;
+            filter: contrast(115%) saturate(85%);
+            pointer-events: none;
+        }
+
+        /* Dark Vignette + Subtle Red Ambient Glow */
         .bg-atmosphere {
             position: fixed;
             inset: 0;
-            z-index: 0;
+            z-index: -1;
             pointer-events: none;
             background: 
                 radial-gradient(circle at 80% 20%, rgba(255, 62, 62, 0.14), transparent 45%),
@@ -44,6 +60,7 @@
                 radial-gradient(circle at center, rgba(10, 10, 10, 0.35) 0%, rgba(8, 8, 8, 0.9) 100%);
         }
 
+        /* Pixel MX-5 Drift Layer */
         #drift-canvas {
             position: fixed;
             inset: 0;
@@ -55,11 +72,15 @@
             image-rendering: crisp-edges;
         }
 
-        .logo, .container, .pipeline, footer {
+        .logo,
+        .container,
+        .pipeline,
+        footer {
             position: relative;
             z-index: 2;
         }
 
+        /* Logo Styling: Renders at natural pixel dimensions */
         .logo {
             width: auto;
             max-width: 100%;
@@ -70,16 +91,18 @@
             image-rendering: crisp-edges;
         }
 
+        /* Main Split Hero Card */
         .container {
             width: 100%;
             max-width: 1040px;
             padding: 44px;
             background: rgba(0, 0, 0, 0.78);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 20px;
             box-shadow: 0 30px 60px rgba(0, 0, 0, 0.75);
+
             display: grid;
             grid-template-columns: 1.25fr 0.75fr;
             gap: 40px;
@@ -131,6 +154,7 @@
             max-width: 50ch;
         }
 
+        /* Animated Red Loader */
         .loader {
             width: 90px;
             height: 3px;
@@ -156,6 +180,7 @@
             100% { left: 100%; }
         }
 
+        /* Action Buttons */
         .btn-group {
             display: flex;
             flex-wrap: wrap;
@@ -171,8 +196,590 @@
             font-size: 0.92rem;
             font-weight: 700;
             text-decoration: none;
-            transition: transform 0.15s ease, background 0.15s ease;
+            transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
         }
 
-        .btn:hover { transform: translateY(-2px); }
-        .btn-primary { background
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-primary {
+            background: #ff3e3e;
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: #e63232;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.06);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+        }
+
+        .btn-secondary:hover {
+            border-color: rgba(255, 255, 255, 0.35);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Right Column: 9:16 YouTube Short Frame */
+        .short-column {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .short-frame {
+            width: 100%;
+            max-width: 285px;
+            aspect-ratio: 9 / 16;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 62, 62, 0.35);
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.85);
+            background: #0a0a0a;
+        }
+
+        .short-frame iframe {
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+
+        .short-tag {
+            margin-top: 12px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: #999;
+        }
+
+        /* "In The Workshop" 3-Step Strip */
+        .pipeline {
+            width: 100%;
+            max-width: 1040px;
+            margin-top: 22px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            text-align: left;
+        }
+
+        .step-card {
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 20px 22px;
+        }
+
+        .step-num {
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 1.8px;
+            color: #ff3e3e;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .step-card h2 {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: #fff;
+        }
+
+        .step-card p {
+            font-size: 0.88rem;
+            color: #aaa;
+            margin-bottom: 0;
+            line-height: 1.45;
+        }
+
+        /* Footer Social Links */
+        footer {
+            margin-top: 28px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 24px;
+            font-size: 0.88rem;
+        }
+
+        footer a {
+            color: #999;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.15s ease;
+        }
+
+        footer a:hover {
+            color: #ff3e3e;
+        }
+
+        /* Mobile Layout */
+        @media (max-width: 820px) {
+            body {
+                padding-top: 4vh;
+            }
+            .container {
+                grid-template-columns: 1fr;
+                padding: 30px 22px;
+                text-align: center;
+            }
+            p {
+                margin-inline: auto;
+            }
+            .loader {
+                margin-inline: auto;
+            }
+            .btn-group {
+                justify-content: center;
+            }
+            .pipeline {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Optional: Upload a 10-15 sec muted drift clip named drift-bg.mp4 to your root folder -->
+    <video class="bg-video" autoplay muted loop playsinline onerror="this.style.display='none'">
+        <source src="drift-bg.mp4" type="video/mp4">
+    </video>
+    <div class="bg-atmosphere"></div>
+    <canvas id="drift-canvas" aria-hidden="true"></canvas>
+
+    <img src="logo.png" alt="CAD TO CARBON Logo" class="logo">
+
+    <main class="container" id="hero-box">
+        <div class="hero-content">
+            <div class="badge"><span class="badge-dot"></span>System Status: In Production</div>
+            <h1>Something cool is coming.</h1>
+            <p>Check back soon for the reveal of our NEW Carbon fiber composite foam core reinforced motorsport grade body panels.</p>
+            <div class="loader"></div>
+            <div class="btn-group">
+                <a href="https://www.youtube.com/@Lewdudedrifting" target="_blank" rel="noopener" class="btn btn-primary">
+                    &#9654; @LewDudeDrifting
+                </a>
+                <a href="https://www.youtube.com/shorts/vOhkvS8kAfI" target="_blank" rel="noopener" class="btn btn-secondary">
+                    Watch Short on YouTube &#8599;
+                </a>
+            </div>
+        </div>
+
+        <div class="short-column">
+            <div class="short-frame">
+                <iframe
+                    src="https://www.youtube.com/embed/vOhkvS8kAfI?rel=0&modestbranding=1"
+                    title="LewDudeDrifting YouTube Short"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen
+                    loading="lazy">
+                </iframe>
+            </div>
+            <span class="short-tag">&#9679; Track Tested // LewDudeDrifting</span>
+        </div>
+    </main>
+
+    <section class="pipeline" id="pipeline-box" aria-label="Production Pipeline">
+        <div class="step-card">
+            <span class="step-num">01 // Scan &amp; CAD</span>
+            <h2>Precision Panel Geometry</h2>
+            <p>3D-scanned OEM bodywork and parametric CAD surfacing for direct bolt-on fitment.</p>
+        </div>
+        <div class="step-card">
+            <span class="step-num">02 // Tooling &amp; Layup</span>
+            <h2>Foam-Core Composite</h2>
+            <p>Motorsport-grade carbon fibre reinforced with structural foam core for stiffness without weight.</p>
+        </div>
+        <div class="step-card">
+            <span class="step-num">03 // Track Validation</span>
+            <h2>Tested on the Drift Car</h2>
+            <p>Proven under real wall-tap, tyre-rub, and high-temp track conditions before batch release.</p>
+        </div>
+    </section>
+
+    <footer>
+        <a href="https://www.youtube.com/@Lewdudedrifting" target="_blank" rel="noopener">YouTube</a>
+        <a href="https://www.facebook.com/LewDudeDrifting" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://www.instagram.com/lewdudedrifting" target="_blank" rel="noopener">Instagram</a>
+    </footer>
+
+    <script>
+        (() => {
+            const CONFIG = {
+                pixelScale: 3,        // Size multiplier for the pixel MX-5
+                thrust: 620,          // Constant rear-wheel drive push
+                turnSpeed: 5.5,       // Snappy transitions
+                forwardGrip: 0.982,   // Rolling momentum
+                lateralGrip: 0.932,   // Loose rear grip for continuous sideways slide
+                manjiAngle: 0.62,     // Continuous left-right drift sway (radians)
+                maxSkidMarks: 560,    // Longer twin rubber mark trail
+                maxSmoke: 480,        // Max lingering smoke puffs
+                smokeDecay: 0.30      // Lower = smoke hangs in the air much longer (~3.3s)
+            };
+
+            const canvas = document.getElementById('drift-canvas');
+            const ctx = canvas.getContext('2d');
+            const heroBox = document.getElementById('hero-box');
+            const pipelineBox = document.getElementById('pipeline-box');
+
+            // 26x14 Top-Down Pixel MX-5 NB (Red body, wide arches, black hardtop)
+            const SPRITE_MAP = [
+                "....TTT...........TTT.....",
+                "..RRRRRRRRRRRRRRRRRRRRR...",
+                ".KRRRRRRRRRRRRRRRRRRRRRRL.",
+                "DRRRRRRGGGGGBBBBBGGGRRRRRD",
+                "DRRRRRGGBBBBBBBBBBBGGRRRRD",
+                "DRRRRRGGBBBBBBBBBBBGGRRRHD",
+                "DRRRRRGGBBBBBBBBBBBGGRRHHD",
+                "DRRRRRGGBBBBBBBBBBBGGRRHHD",
+                "DRRRRRGGBBBBBBBBBBBGGRRRHD",
+                "DRRRRRGGBBBBBBBBBBBGGRRRRD",
+                "DRRRRRRGGGGGBBBBBGGGRRRRRD",
+                ".KRRRRRRRRRRRRRRRRRRRRRRL.",
+                "..RRRRRRRRRRRRRRRRRRRRR...",
+                "....TTT...........TTT....."
+            ];
+
+            const PALETTE = {
+                R: '#e62229', // Classic Red
+                D: '#8f1116', // Panel line / bumper shadow
+                H: '#ff6b6b', // Hood highlight
+                B: '#16161a', // Black hardtop
+                G: '#38bdf8', // Tinted glass highlight
+                T: '#0d0d0f', // Tyres
+                L: '#fef08a', // Headlights
+                K: '#ff1e1e'  // Taillights
+            };
+
+            const spriteW = SPRITE_MAP[0].length * CONFIG.pixelScale;
+            const spriteH = SPRITE_MAP.length * CONFIG.pixelScale;
+            const spriteCanvas = document.createElement('canvas');
+            spriteCanvas.width = spriteW;
+            spriteCanvas.height = spriteH;
+            const sCtx = spriteCanvas.getContext('2d');
+
+            SPRITE_MAP.forEach((row, y) => {
+                for (let x = 0; x < row.length; x++) {
+                    const color = PALETTE[row[x]];
+                    if (color) {
+                        sCtx.fillStyle = color;
+                        sCtx.fillRect(
+                            x * CONFIG.pixelScale,
+                            y * CONFIG.pixelScale,
+                            CONFIG.pixelScale,
+                            CONFIG.pixelScale
+                        );
+                    }
+                }
+            });
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                ctx.imageSmoothingEnabled = false;
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            function getObstacleBoxes() {
+                const boxes = [];
+                [heroBox, pipelineBox].forEach(el => {
+                    if (!el) return;
+                    const r = el.getBoundingClientRect();
+                    if (r.width === 0 || r.height === 0) return;
+                    const sideSpace = Math.max(0, (canvas.width - r.width) * 0.5);
+                    const pad = Math.min(34, Math.max(12, sideSpace * 0.45));
+                    boxes.push({
+                        left: r.left - pad,
+                        right: r.right + pad,
+                        top: r.top - pad,
+                        bottom: r.bottom + pad
+                    });
+                });
+                return boxes;
+            }
+
+            function isInsideAnyBox(x, y, boxes) {
+                return boxes.some(b => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom);
+            }
+
+            const car = {
+                x: Math.max(50, window.innerWidth * 0.1),
+                y: Math.max(50, window.innerHeight * 0.1),
+                vx: 210,
+                vy: 60,
+                angle: 0.3,
+                angularVel: 0,
+                targetX: window.innerWidth * 0.9,
+                targetY: window.innerHeight * 0.12,
+                retargetTimer: 1.8,
+                prevSign: 1,
+                flameTimer: 0
+            };
+
+            const skidMarks = [];
+            const smoke = [];
+
+            function pickNewTarget(boxes) {
+                const margin = 48;
+                const w = Math.max(160, canvas.width - margin * 2);
+                const h = Math.max(160, canvas.height - margin * 2);
+
+                const candidates = [];
+                for (let i = 0; i < 32; i++) {
+                    const nx = margin + Math.random() * w;
+                    const ny = margin + Math.random() * h;
+                    if (!isInsideAnyBox(nx, ny, boxes)) {
+                        candidates.push({ x: nx, y: ny, d: Math.hypot(nx - car.x, ny - car.y) });
+                    }
+                }
+
+                if (candidates.length > 0) {
+                    const far = candidates.filter(c => c.d > Math.min(w, h) * 0.28);
+                    const pool = far.length > 0 ? far : candidates;
+                    const chosen = pool[Math.floor(Math.random() * pool.length)];
+                    car.targetX = chosen.x;
+                    car.targetY = chosen.y;
+                } else {
+                    car.targetX = margin + Math.random() * w;
+                    car.targetY = car.y > canvas.height * 0.5 ? margin : canvas.height - margin;
+                }
+                car.retargetTimer = 1.5 + Math.random() * 1.4;
+            }
+
+            function normalizeAngle(a) {
+                while (a > Math.PI) a -= Math.PI * 2;
+                while (a < -Math.PI) a += Math.PI * 2;
+                return a;
+            }
+
+            let lastTime = performance.now();
+
+            function step(now) {
+                const dt = Math.min(0.05, (now - lastTime) / 1000);
+                lastTime = now;
+
+                const boxes = getObstacleBoxes();
+
+                car.retargetTimer -= dt;
+                const dx = car.targetX - car.x;
+                const dy = car.targetY - car.y;
+                if (Math.hypot(dx, dy) < 130 || car.retargetTimer <= 0 || isInsideAnyBox(car.targetX, car.targetY, boxes)) {
+                    pickNewTarget(boxes);
+                }
+
+                // Base vector toward waypoint
+                let steerX = car.targetX - car.x;
+                let steerY = car.targetY - car.y;
+                const targetDist = Math.hypot(steerX, steerY) || 1;
+                steerX /= targetDist;
+                steerY /= targetDist;
+
+                // Box edge avoidance & perimeter cornering
+                const avoidRange = 80;
+                boxes.forEach(b => {
+                    const cx = Math.max(b.left, Math.min(car.x, b.right));
+                    const cy = Math.max(b.top, Math.min(car.y, b.bottom));
+                    const ox = car.x - cx;
+                    const oy = car.y - cy;
+                    const dist = Math.hypot(ox, oy);
+
+                    if (dist > 0 && dist < avoidRange) {
+                        const nx = ox / dist;
+                        const ny = oy / dist;
+                        const t1x = -ny, t1y = nx;
+                        const t2x = ny, t2y = -nx;
+                        const useT1 = (car.vx * t1x + car.vy * t1y) >= (car.vx * t2x + car.vy * t2y);
+                        const tx = useT1 ? t1x : t2x;
+                        const ty = useT1 ? t1y : t2y;
+
+                        const weight = Math.pow(1 - dist / avoidRange, 1.35) * 2.8;
+                        steerX += (nx * 1.15 + tx * 1.0) * weight;
+                        steerY += (ny * 1.15 + ty * 1.0) * weight;
+                    }
+                });
+
+                // Continuous manji oscillation so the car links drifts constantly even on straights
+                const manjiSway = Math.sin(now * 0.0034) * CONFIG.manjiAngle;
+                const desiredAngle = normalizeAngle(Math.atan2(steerY, steerX) + manjiSway);
+                const angleDiff = normalizeAngle(desiredAngle - car.angle);
+                const sign = angleDiff >= 0 ? 1 : -1;
+
+                if (sign !== car.prevSign && Math.abs(angleDiff) > 0.45) {
+                    car.flameTimer = 0.16;
+                }
+                car.prevSign = sign;
+
+                car.angularVel += (angleDiff * CONFIG.turnSpeed - car.angularVel) * Math.min(1, dt * 7.5);
+                car.angle = normalizeAngle(car.angle + car.angularVel * dt);
+
+                const cos = Math.cos(car.angle);
+                const sin = Math.sin(car.angle);
+                car.vx += cos * CONFIG.thrust * dt;
+                car.vy += sin * CONFIG.thrust * dt;
+
+                let forward = car.vx * cos + car.vy * sin;
+                let lateral = -car.vx * sin + car.vy * cos;
+
+                forward *= Math.pow(CONFIG.forwardGrip, dt * 60);
+                lateral *= Math.pow(CONFIG.lateralGrip, dt * 60);
+
+                car.vx = forward * cos - lateral * sin;
+                car.vy = forward * sin + lateral * cos;
+
+                car.x += car.vx * dt;
+                car.y += car.vy * dt;
+
+                // Hard barrier wall-tap slide around text boxes
+                boxes.forEach(b => {
+                    if (car.x > b.left && car.x < b.right && car.y > b.top && car.y < b.bottom) {
+                        const dLeft = car.x - b.left;
+                        const dRight = b.right - car.x;
+                        const dTop = car.y - b.top;
+                        const dBottom = b.bottom - car.y;
+                        const minD = Math.min(dLeft, dRight, dTop, dBottom);
+
+                        let nx = 0, ny = 0;
+                        if (minD === dLeft) { car.x = b.left; nx = -1; }
+                        else if (minD === dRight) { car.x = b.right; nx = 1; }
+                        else if (minD === dTop) { car.y = b.top; ny = -1; }
+                        else { car.y = b.bottom; ny = 1; }
+
+                        const vn = car.vx * nx + car.vy * ny;
+                        if (vn < 0) {
+                            car.vx -= vn * nx * 1.15;
+                            car.vy -= vn * ny * 1.15;
+                        }
+                    }
+                });
+
+                // Screen edge containment
+                const margin = 36;
+                if (car.x < margin) { car.x = margin; car.vx = Math.abs(car.vx) * 0.78; pickNewTarget(boxes); }
+                if (car.x > canvas.width - margin) { car.x = canvas.width - margin; car.vx = -Math.abs(car.vx) * 0.78; pickNewTarget(boxes); }
+                if (car.y < margin) { car.y = margin; car.vy = Math.abs(car.vy) * 0.78; pickNewTarget(boxes); }
+                if (car.y > canvas.height - margin) { car.y = canvas.height - margin; car.vy = -Math.abs(car.vy) * 0.78; pickNewTarget(boxes); }
+
+                const rearOffset = -spriteW * 0.32;
+                const trackHalf = spriteH * 0.36;
+                const leftRearX = car.x + cos * rearOffset - sin * trackHalf;
+                const leftRearY = car.y + sin * rearOffset + cos * trackHalf;
+                const rightRearX = car.x + cos * rearOffset + sin * trackHalf;
+                const rightRearY = car.y + sin * rearOffset - cos * trackHalf;
+
+                const slipIntensity = Math.abs(lateral);
+
+                // Continuous twin rubber marks
+                if (slipIntensity > 18) {
+                    skidMarks.push(
+                        { x: leftRearX, y: leftRearY, life: 1.0 },
+                        { x: rightRearX, y: rightRearY, life: 1.0 }
+                    );
+                    while (skidMarks.length > CONFIG.maxSkidMarks) {
+                        skidMarks.shift();
+                    }
+                }
+
+                // Continuous, dense billowing tyre smoke trail from both rear wheels
+                const puffsPerFrame = slipIntensity > 55 ? 2 : 1;
+                const smokeAlpha = Math.min(0.56, 0.32 + (slipIntensity / 140) * 0.24);
+                for (let pIdx = 0; pIdx < puffsPerFrame; pIdx++) {
+                    if (smoke.length >= CONFIG.maxSmoke) smoke.shift();
+                    const useLeft = pIdx === 0 ? (Math.random() < 0.5) : true;
+                    const wx = useLeft ? leftRearX : rightRearX;
+                    const wy = useLeft ? leftRearY : rightRearY;
+                    smoke.push({
+                        x: wx + (Math.random() - 0.5) * 4,
+                        y: wy + (Math.random() - 0.5) * 4,
+                        vx: (Math.random() - 0.5) * 14 - car.vx * 0.04,
+                        vy: (Math.random() - 0.5) * 14 - car.vy * 0.04,
+                        size: CONFIG.pixelScale * (2 + Math.floor(Math.random() * 2)),
+                        alpha: smokeAlpha,
+                        life: 1.0
+                    });
+                }
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // 1. Long-lasting twin rubber tracks
+                for (let i = skidMarks.length - 1; i >= 0; i--) {
+                    const m = skidMarks[i];
+                    m.life -= dt * 0.14;
+                    if (m.life <= 0) {
+                        skidMarks.splice(i, 1);
+                        continue;
+                    }
+                    ctx.fillStyle = `rgba(95, 100, 110, ${m.life * 0.42})`;
+                    ctx.fillRect(
+                        Math.round(m.x - CONFIG.pixelScale * 0.5),
+                        Math.round(m.y - CONFIG.pixelScale * 0.5),
+                        CONFIG.pixelScale,
+                        CONFIG.pixelScale
+                    );
+                }
+
+                // 2. Long lingering pixel tyre smoke trail
+                for (let i = smoke.length - 1; i >= 0; i--) {
+                    const p = smoke[i];
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.vx *= 0.96;
+                    p.vy *= 0.96;
+                    p.size += dt * 11;
+                    p.life -= dt * CONFIG.smokeDecay;
+                    if (p.life <= 0) {
+                        smoke.splice(i, 1);
+                        continue;
+                    }
+                    const s = Math.round(p.size / CONFIG.pixelScale) * CONFIG.pixelScale;
+                    const px = Math.round((p.x - s * 0.5) / CONFIG.pixelScale) * CONFIG.pixelScale;
+                    const py = Math.round((p.y - s * 0.5) / CONFIG.pixelScale) * CONFIG.pixelScale;
+                    ctx.fillStyle = `rgba(235, 240, 248, ${p.life * p.alpha})`;
+                    ctx.fillRect(px, py, s, s);
+                }
+
+                // 3. Headlight beam + Pixel MX-5 NB
+                ctx.save();
+                ctx.translate(Math.round(car.x), Math.round(car.y));
+                ctx.rotate(car.angle);
+                ctx.imageSmoothingEnabled = false;
+
+                const beamGrad = ctx.createLinearGradient(spriteW * 0.45, 0, spriteW * 1.6, 0);
+                beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.28)');
+                beamGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+                ctx.fillStyle = beamGrad;
+                ctx.beginPath();
+                ctx.moveTo(spriteW * 0.45, -spriteH * 0.28);
+                ctx.lineTo(spriteW * 1.6, -spriteH * 0.8);
+                ctx.lineTo(spriteW * 1.6, spriteH * 0.8);
+                ctx.lineTo(spriteW * 0.45, spriteH * 0.28);
+                ctx.closePath();
+                ctx.fill();
+
+                if (car.flameTimer > 0) {
+                    car.flameTimer -= dt;
+                    ctx.fillStyle = '#ff9e00';
+                    ctx.fillRect(-spriteW * 0.5 - CONFIG.pixelScale * 2, spriteH * 0.18, CONFIG.pixelScale * 2, CONFIG.pixelScale);
+                    ctx.fillStyle = '#ff3e3e';
+                    ctx.fillRect(-spriteW * 0.5 - CONFIG.pixelScale * 3, spriteH * 0.18, CONFIG.pixelScale, CONFIG.pixelScale);
+                }
+
+                ctx.drawImage(spriteCanvas, -spriteW / 2, -spriteH / 2);
+                ctx.restore();
+
+                requestAnimationFrame(step);
+            }
+
+            requestAnimationFrame(step);
+        })();
+    </script>
+
+</body>
+</html>
