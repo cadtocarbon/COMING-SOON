@@ -48,7 +48,7 @@
             pointer-events: none;
         }
 
-        /* Dark Vignette + Subtle Drifting Tyre Smoke & Red Ambient Glow */
+        /* Dark Vignette + Subtle Red Ambient Glow */
         .bg-atmosphere {
             position: fixed;
             inset: 0;
@@ -58,15 +58,30 @@
                 radial-gradient(circle at 80% 20%, rgba(255, 62, 62, 0.14), transparent 45%),
                 radial-gradient(circle at 20% 85%, rgba(255, 255, 255, 0.06), transparent 50%),
                 radial-gradient(circle at center, rgba(10, 10, 10, 0.35) 0%, rgba(8, 8, 8, 0.9) 100%);
-            animation: smokeDrift 14s ease-in-out infinite alternate;
         }
 
-        @keyframes smokeDrift {
-            0% { transform: scale(1) translate(0, 0); }
-            100% { transform: scale(1.06) translate(-1.5%, -1%); }
+        /* Pixel MX-5 Drift Layer */
+        #drift-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
         }
 
-        /* Logo Styling: Renders at natural pixel dimensions without stretching */
+        /* Keep Foreground Content Above the Drift Canvas */
+        .logo,
+        .container,
+        .pipeline,
+        footer {
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Logo Styling: Renders at natural pixel dimensions */
         .logo {
             width: auto;
             max-width: 100%;
@@ -338,13 +353,14 @@
         <source src="drift-bg.mp4" type="video/mp4">
     </video>
     <div class="bg-atmosphere"></div>
+    <canvas id="drift-canvas" aria-hidden="true"></canvas>
 
     <img src="logo.png" alt="CAD TO CARBON Logo" class="logo">
 
     <main class="container">
         <div class="hero-content">
             <div class="badge"><span class="badge-dot"></span>System Status: In Production</div>
-            <h1>Something fucking wicked is coming.</h1>
+            <h1>Something cool is coming.</h1>
             <p>Check back soon for the reveal of our NEW Carbon fiber composite foam core reinforced motorsport grade body panels.</p>
             <div class="loader"></div>
             <div class="btn-group">
@@ -395,5 +411,167 @@
         <a href="https://www.instagram.com/lewdudedrifting" target="_blank" rel="noopener">Instagram</a>
     </footer>
 
-</body>
-</html>
+    <script>
+        (() => {
+            const CONFIG = {
+                pixelScale: 3,        // Size multiplier for the pixel MX-5
+                thrust: 540,          // Forward acceleration
+                turnSpeed: 4.4,       // Steering agility
+                forwardGrip: 0.985,   // Rolling speed retention
+                lateralGrip: 0.935,   // Lower = bigger sideways drift angles
+                maxSkidMarks: 260,    // Trail length of twin rubber marks
+                smokeRate: 0.75       // 0 to 1 probability per frame while drifting
+            };
+
+            const canvas = document.getElementById('drift-canvas');
+            const ctx = canvas.getContext('2d');
+
+            // 26x14 Top-Down Pixel MX-5 NB (Red body, wide arches, black hardtop)
+            const SPRITE_MAP = [
+                "....TTT...........TTT.....",
+                "..RRRRRRRRRRRRRRRRRRRRR...",
+                ".KRRRRRRRRRRRRRRRRRRRRRRL.",
+                "DRRRRRRGGGGGBBBBBGGGRRRRRD",
+                "DRRRRRGGBBBBBBBBBBBGGRRRRD",
+                "DRRRRRGGBBBBBBBBBBBGGRRRHD",
+                "DRRRRRGGBBBBBBBBBBBGGRRHHD",
+                "DRRRRRGGBBBBBBBBBBBGGRRHHD",
+                "DRRRRRGGBBBBBBBBBBBGGRRRHD",
+                "DRRRRRGGBBBBBBBBBBBGGRRRRD",
+                "DRRRRRRGGGGGBBBBBGGGRRRRRD",
+                ".KRRRRRRRRRRRRRRRRRRRRRRL.",
+                "..RRRRRRRRRRRRRRRRRRRRR...",
+                "....TTT...........TTT....."
+            ];
+
+            const PALETTE = {
+                R: '#e62229', // Classic Red
+                D: '#8f1116', // Panel line / bumper shadow
+                H: '#ff5c5c', // Hood highlight
+                B: '#16161a', // Black hardtop
+                G: '#334155', // Tinted glass
+                T: '#0d0d0f', // Tyres
+                L: '#fef08a', // Headlights
+                K: '#ff1e1e'  // Taillights
+            };
+
+            // Pre-render crisp pixel sprite onto an offscreen canvas
+            const spriteW = SPRITE_MAP[0].length * CONFIG.pixelScale;
+            const spriteH = SPRITE_MAP.length * CONFIG.pixelScale;
+            const spriteCanvas = document.createElement('canvas');
+            spriteCanvas.width = spriteW;
+            spriteCanvas.height = spriteH;
+            const sCtx = spriteCanvas.getContext('2d');
+
+            SPRITE_MAP.forEach((row, y) => {
+                for (let x = 0; x < row.length; x++) {
+                    const color = PALETTE[row[x]];
+                    if (color) {
+                        sCtx.fillStyle = color;
+                        sCtx.fillRect(
+                            x * CONFIG.pixelScale,
+                            y * CONFIG.pixelScale,
+                            CONFIG.pixelScale,
+                            CONFIG.pixelScale
+                        );
+                    }
+                }
+            });
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                ctx.imageSmoothingEnabled = false;
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            const car = {
+                x: Math.max(100, window.innerWidth * 0.15),
+                y: Math.max(100, window.innerHeight * 0.2),
+                vx: 180,
+                vy: 60,
+                angle: 0.3,
+                angularVel: 0,
+                targetX: window.innerWidth * 0.8,
+                targetY: window.innerHeight * 0.75,
+                retargetTimer: 3,
+                prevSign: 1,
+                flameTimer: 0
+            };
+
+            const skidMarks = [];
+            const smoke = [];
+
+            function pickNewTarget() {
+                const pad = 90;
+                const w = Math.max(300, canvas.width - pad * 2);
+                const h = Math.max(300, canvas.height - pad * 2);
+                let nx, ny;
+                // Pick a point far enough away to initiate a proper drift
+                for (let i = 0; i < 6; i++) {
+                    nx = pad + Math.random() * w;
+                    ny = pad + Math.random() * h;
+                    if (Math.hypot(nx - car.x, ny - car.y) > Math.min(w, h) * 0.45) break;
+                }
+                car.targetX = nx;
+                car.targetY = ny;
+                car.retargetTimer = 2.6 + Math.random() * 2.2;
+            }
+
+            function normalizeAngle(a) {
+                while (a > Math.PI) a -= Math.PI * 2;
+                while (a < -Math.PI) a += Math.PI * 2;
+                return a;
+            }
+
+            let lastTime = performance.now();
+
+            function step(now) {
+                const dt = Math.min(0.05, (now - lastTime) / 1000);
+                lastTime = now;
+
+                // Waypoint logic
+                car.retargetTimer -= dt;
+                const dx = car.targetX - car.x;
+                const dy = car.targetY - car.y;
+                if (Math.hypot(dx, dy) < 130 || car.retargetTimer <= 0) {
+                    pickNewTarget();
+                }
+
+                // Steering & transition detection
+                const desiredAngle = Math.atan2(dy, dx);
+                const angleDiff = normalizeAngle(desiredAngle - car.angle);
+                const sign = angleDiff >= 0 ? 1 : -1;
+
+                if (sign !== car.prevSign && Math.abs(angleDiff) > 0.6) {
+                    car.flameTimer = 0.14; // Turbo exhaust pop on drift transition
+                }
+                car.prevSign = sign;
+
+                car.angularVel += (angleDiff * CONFIG.turnSpeed - car.angularVel) * Math.min(1, dt * 6.5);
+                car.angle = normalizeAngle(car.angle + car.angularVel * dt);
+
+                // Apply rear-wheel drive thrust along car's heading
+                const cos = Math.cos(car.angle);
+                const sin = Math.sin(car.angle);
+                car.vx += cos * CONFIG.thrust * dt;
+                car.vy += sin * CONFIG.thrust * dt;
+
+                // Decompose velocity into forward & sideways components for drift slip
+                let forward = car.vx * cos + car.vy * sin;
+                let lateral = -car.vx * sin + car.vy * cos;
+
+                forward *= Math.pow(CONFIG.forwardGrip, dt * 60);
+                lateral *= Math.pow(CONFIG.lateralGrip, dt * 60);
+
+                car.vx = forward * cos - lateral * sin;
+                car.vy = forward * sin + lateral * cos;
+
+                car.x += car.vx * dt;
+                car.y += car.vy * dt;
+
+                // Soft screen boundary steering
+                const margin = 45;
+                if (car.x < margin) { car.x = margin; car.vx = Math.abs(car.vx) * 0.7; pickNewTarget(); }
+                if (car.x > canvas.width - margin) { car.x = canvas.width - margin; car.vx = -Math.abs(car.vx) * 0.
